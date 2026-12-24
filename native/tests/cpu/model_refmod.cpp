@@ -141,12 +141,13 @@ void test_utf8_names(const fs::path& dir) {
   const auto loaded = refmod::load(path);
   require(loaded.size() == 1 && loaded[0].name == "白猫", "v4 default name preserves UTF-8");
 
-  const fs::path bundle = dir / parse::path_from_utf8("组合.safetensors");
+  const fs::path bundle = dir / parse::path_from_utf8("组合𠮷.safetensors");
   const std::array items = {img, make_audio(4, "声音", 0.0f)};
   refmod::save(bundle, items);
   const Safetensors st(bundle);
   const auto meta = nlohmann::json::parse(st.metadata().at("refmod_meta"));
-  require(meta["name"] == "组合" && meta["members"][1]["name"] == "声音", "v5 bundle and member names preserve UTF-8");
+  require(meta["name"] == "组合𠮷" && meta["members"][1]["name"] == "声音",
+          "v5 bundle and member names preserve UTF-8");
 }
 
 void test_legacy_v2_and_sidecar(const fs::path& dir) {

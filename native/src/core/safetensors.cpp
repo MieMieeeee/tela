@@ -150,7 +150,7 @@ std::optional<fs::path> resolve_checkpoint_dir(const fs::path& dir, bool allow_s
   for (const auto& entry : fs::directory_iterator(dir, iter_ec)) {
     std::error_code entry_ec;
     if (!entry.is_regular_file(entry_ec)) continue;
-    const std::string fname = entry.path().filename().string();
+    const std::string fname = parse::utf8_from_path(entry.path().filename());
     if (ends_with_ci(fname, k_index_suffix)) index_files.push_back(entry.path());
     else if (ends_with_ci(fname, k_safetensors_suffix)) single_files.push_back(entry.path());
   }
@@ -191,7 +191,7 @@ std::optional<std::filesystem::path> Safetensors::try_resolve_checkpoint_path(
   try {
     std::error_code ec;
     if (fs::is_regular_file(path, ec)) {
-      if (is_checkpoint_filename(path.filename().string())) return path;
+      if (is_checkpoint_filename(parse::utf8_from_path(path.filename()))) return path;
       return std::nullopt;
     }
     if (fs::is_directory(path, ec)) return resolve_checkpoint_dir(path, true, nullptr);
@@ -214,7 +214,7 @@ std::filesystem::path Safetensors::resolve_checkpoint_path(const std::filesystem
 
 Safetensors::Safetensors(const std::filesystem::path& input, std::string_view key_prefix)
     : file_(resolve_checkpoint_path(input)) {
-  if (ends_with_ci(file_.filename().string(), k_index_suffix)) {
+  if (ends_with_ci(parse::utf8_from_path(file_.filename()), k_index_suffix)) {
     load_index(file_, key_prefix);
   } else {
     maps_.push_back(std::make_unique<os::MappedFile>(file_));
