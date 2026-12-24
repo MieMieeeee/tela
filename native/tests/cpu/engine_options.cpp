@@ -1374,8 +1374,11 @@ TEST_NOINLINE void test_multi_audio_and_dry_run(const fs::path& scratch, const f
   require(h3_fam != nullptr && h3_fam->validate != nullptr, "h3 family available");
   const std::string val_ckpt = "checkpoint=" + ckpt_f.string();
   const std::string val_models = "models=" + log_models.string();
+  const fs::path unicode_rm = ref_f.parent_path() / tela::parse::path_from_utf8("白猫.safetensors");
+  fs::copy_file(ref_f, unicode_rm);
+  const std::string explicit_rm = "refmod=" + tela::parse::utf8_from_path(unicode_rm) + ":0.5";
   const std::vector<std::string_view> val_pairs = {
-      val_ckpt, val_models, "lora=test_lora.safetensors:1.0", "refmod=test_rm"};
+      val_ckpt, val_models, "lora=test_lora.safetensors:1.0", "refmod=test_rm", "refmod=白猫:0.8:2", explicit_rm};
   const engine::Options val_opts = engine::parse(val_pairs);
   const std::string val_stderr = cap_stderr([&] { h3_fam->validate(val_opts); });
   require(val_stderr.find("model ") == std::string::npos && val_stderr.find("anyflow2") == std::string::npos,

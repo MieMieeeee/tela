@@ -286,7 +286,8 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
       if (emit_log) log("anyflow2", "replaced implicit default preset LoRA with AnyFlow 2.0 adapter");
     }
   }
-  for (refmod::Spec& rm : options.refmods) rm.path = refmod::resolve_path(rm.path.string(), roots, emit_log);
+  for (refmod::Spec& rm : options.refmods)
+    rm.path = refmod::resolve_path(parse::utf8_from_path(rm.path), roots, emit_log);
   dial::Result dials = dial::build(options.dials, roots, model::k_h3_dial_schema, emit_log);
   options.pack.dial_shift = std::move(dials.shift);
   options.dial_condition_bias = std::move(dials.condition_bias);

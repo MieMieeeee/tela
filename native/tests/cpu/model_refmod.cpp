@@ -134,6 +134,21 @@ void test_v5_bundle(const fs::path& dir) {
   require(aud.size() == 1 && aud[0].kind == refmod::Kind::audio, "v5 audio filter");
 }
 
+void test_utf8_names(const fs::path& dir) {
+  const fs::path path = dir / parse::path_from_utf8("白猫.safetensors");
+  const auto img = make_visual(refmod::Kind::image, 1, 16, 16, {}, 0.25f);
+  refmod::save(path, std::span(&img, 1));
+  const auto loaded = refmod::load(path);
+  require(loaded.size() == 1 && loaded[0].name == "白猫", "v4 default name preserves UTF-8");
+
+  const fs::path bundle = dir / parse::path_from_utf8("组合.safetensors");
+  const std::array items = {img, make_audio(4, "声音", 0.0f)};
+  refmod::save(bundle, items);
+  const Safetensors st(bundle);
+  const auto meta = nlohmann::json::parse(st.metadata().at("refmod_meta"));
+  require(meta["name"] == "组合" && meta["members"][1]["name"] == "声音", "v5 bundle and member names preserve UTF-8");
+}
+
 void test_legacy_v2_and_sidecar(const fs::path& dir) {
   const refmod::Item vid = make_visual(refmod::Kind::video, 2, 16, 16, "vanellope_like", 0.5f);
   std::vector<__half> f16(vid.latent.size());
@@ -158,6 +173,12 @@ void test_legacy_v2_and_sidecar(const fs::path& dir) {
   const auto l_sc = refmod::load(p_sc);
   require(l_sc.size() == 1 && l_sc[0].name == "sidecar_mod" && l_sc[0].mode == "encode",
           "legacy sidecar .json load");
+
+  const fs::path unnamed = dir / parse::path_from_utf8("旧版.safetensors");
+  fs::copy_file(p_sc, unnamed);
+  write_text_file(dir / parse::path_from_utf8("旧版.json"), R"({"kind":"video"})");
+  const auto fallback = refmod::load(unnamed);
+  require(fallback.size() == 1 && fallback[0].name == "旧版", "unnamed sidecar uses the UTF-8 file stem");
 
   const refmod::Item aud = make_audio(8, "voice_legacy", 0.2f);
   const std::vector<std::int64_t> ashape = {1, model::audio_in, model::audio_streams, 8};
@@ -385,6 +406,7 @@ int main() {
     test_v4_roundtrip(scratch.dir);
     test_v5_bundle(scratch.dir);
     test_legacy_v2_and_sidecar(scratch.dir);
+    test_utf8_names(scratch.dir);
     test_blur_curves_and_mask();
     test_resolve_options_and_pack(scratch.dir);
   });
